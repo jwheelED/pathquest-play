@@ -15,7 +15,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
 
 // Shuffle MCQ options so the correct answer isn't always A
 // Uses index tracking instead of indexOf to handle duplicate option text correctly
@@ -1461,7 +1461,7 @@ serve(async (req) => {
         userMessage = "AI service is busy. Please wait a moment and try again.";
         errorType = "rate_limit";
       } else if (error.message.includes("quota exceeded") || error.message.includes("402")) {
-        userMessage = "AI service quota exceeded. Please add credits to your Lovable workspace.";
+        userMessage = "AI service quota exceeded. Please add credits to your OpenRouter account.";
         errorType = "quota_exceeded";
       } else if (error.message.includes("timed out")) {
         userMessage = "Request timed out. The AI service took too long to respond.";

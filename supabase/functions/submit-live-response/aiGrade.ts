@@ -1,4 +1,4 @@
-import { resolveAiProvider, callAiProvider, lovableGatewayProvider, type AiProvider } from "../_shared/aiProvider.ts";
+import { resolveAiProvider, callAiProvider, openRouterProvider, type AiProvider } from "../_shared/aiProvider.ts";
 
 export interface WrittenGradeInput {
   question: string;
@@ -29,7 +29,7 @@ ${input.answer.slice(0, 5000)}`;
   // never left ungraded because one provider had a problem.
   const providers: AiProvider[] = [];
   try { providers.push(resolveAiProvider()); } catch { /* none configured */ }
-  const backup = lovableGatewayProvider();
+  const backup = openRouterProvider();
   if (backup && !providers.some((p) => p.name === backup.name)) providers.push(backup);
 
   for (const ai of providers) {

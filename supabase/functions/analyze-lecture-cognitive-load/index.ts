@@ -199,9 +199,9 @@ serve(async (req) => {
       ? Math.max(3, Math.min(12, Math.round(durationSeconds / 180))) // ~1 question per 3 minutes
       : questionCount || 5;
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      console.error("LOVABLE_API_KEY not configured");
+    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
+    if (!OPENROUTER_API_KEY) {
+      console.error("OPENROUTER_API_KEY not configured");
       await supabaseClient
         .from("lecture_videos")
         .update({ status: "error", error_message: "AI service not configured" })

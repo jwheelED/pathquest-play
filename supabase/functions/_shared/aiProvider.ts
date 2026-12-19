@@ -1,5 +1,5 @@
 // Shared AI provider resolution for functions that call the LLM directly.
-// Prioritizes Moonshot/Kimi, falls back to Lovable AI Gateway.
+// Prioritizes Moonshot/Kimi, falls back to OpenRouter.
 import { GEMINI_FLASH, DEFAULT_REASONING_EFFORT } from "./models.ts";
 
 export interface AiProvider {
@@ -20,28 +20,28 @@ export function resolveAiProvider(): AiProvider {
     };
   }
 
-  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
-  if (lovableKey) {
+  const openrouterKey = Deno.env.get("OPENROUTER_API_KEY");
+  if (openrouterKey) {
     return {
-      url: "https://ai.gateway.lovable.dev/v1/chat/completions",
-      key: lovableKey,
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      key: openrouterKey,
       defaultModel: GEMINI_FLASH,
-      name: "Lovable",
+      name: "OpenRouter",
     };
   }
 
-  throw new Error("No AI provider configured (set MOONSHOT_API_KEY or LOVABLE_API_KEY)");
+  throw new Error("No AI provider configured (set MOONSHOT_API_KEY or OPENROUTER_API_KEY)");
 }
 
-/** The Lovable AI Gateway provider, used as a backup when the primary fails. */
-export function lovableGatewayProvider(): AiProvider | null {
-  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
-  if (!lovableKey) return null;
+/** The OpenRouter provider, used as a backup when the primary fails. */
+export function openRouterProvider(): AiProvider | null {
+  const openrouterKey = Deno.env.get("OPENROUTER_API_KEY");
+  if (!openrouterKey) return null;
   return {
-    url: "https://ai.gateway.lovable.dev/v1/chat/completions",
-    key: lovableKey,
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    key: openrouterKey,
     defaultModel: GEMINI_FLASH,
-    name: "Lovable",
+    name: "OpenRouter",
   };
 }
 
@@ -71,6 +71,7 @@ export async function callAiProvider(
   body: AiRequestBody,
 ): Promise<Response> {
   const useMoonshot = ai.name === "Moonshot";
+  const useOpenRouter = ai.name === "OpenRouter";
   const hasTools = body.tools && body.tools.length > 0;
   const shimToolCall = useMoonshot && hasTools;
 
@@ -96,9 +97,8 @@ export async function callAiProvider(
   };
   // Kimi K2.6 only accepts temperature = 1; sending anything else is a 400.
   if (typeof body.temperature === "number" && !useMoonshot) reqBody.temperature = body.temperature;
-  if (body.model === GEMINI_FLASH) {
-    // 3.8 Flash: thinking tokens count against max_tokens, so no output cap.
-    reqBody.reasoning_effort = DEFAULT_REASONING_EFFORT;
+  if (body.model === GEMINI_FLASH && useOpenRouter) {
+    reqBody.reasoning = { effort: DEFAULT_REASONING_EFFORT };
   } else if (typeof body.max_tokens === "number") {
     reqBody.max_tokens = body.max_tokens;
   }
@@ -111,12 +111,18 @@ export async function callAiProvider(
     if (body.response_format !== undefined) reqBody.response_format = body.response_format;
   }
 
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${ai.key}`,
+    "Content-Type": "application/json",
+  };
+  if (useOpenRouter) {
+    headers["HTTP-Referer"] = "https://edvana.dev";
+    headers["X-Title"] = "Edvana";
+  }
+
   const upstream = await fetch(ai.url, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${ai.key}`,
-      "Content-Type": "application/json",
-    },
+    headers,
     body: JSON.stringify(reqBody),
   });
 

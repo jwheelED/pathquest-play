@@ -39,8 +39,8 @@ function validateOrigin(req: Request): boolean {
   const origin = req.headers.get('origin') || '';
   const allowedPatterns = [
     /^https?:\/\/localhost(:\d+)?$/,
-    /^https?:\/\/.*\.lovable\.app$/,
-    /^https?:\/\/.*\.lovableproject\.com$/,
+    /^https?:\/\/(www\.)?edvana\.dev$/,
+    /^https?:\/\/.*\.vercel\.app$/,
     /^https?:\/\/.*\.supabase\.co$/,
   ];
 

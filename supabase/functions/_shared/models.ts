@@ -3,7 +3,7 @@
 
 export const GEMINI_FLASH = "google/gemini-3.8-flash";
 
-// Fastest Gemini on the Lovable AI Gateway (~0.6s for a scan in testing).
+// Fastest Gemini on OpenRouter (~0.6s for a scan in testing).
 // Send it WITHOUT reasoning_effort: "low" turned thinking on and took ~3s.
 export const GEMINI_FLASH_LITE = "google/gemini-3.1-flash-lite";
 
