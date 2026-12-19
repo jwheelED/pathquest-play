@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
+import { GEMINI_FLASH, DEFAULT_REASONING_EFFORT } from "../_shared/models.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,8 +46,8 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
+    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
+    if (!OPENROUTER_API_KEY) {
       return new Response(
         JSON.stringify({ error: "AI service not configured" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -116,15 +117,17 @@ ${questionSummaries
   .join("\n")}`;
 
     const response = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${OPENROUTER_API_KEY}`,
           "Content-Type": "application/json",
+          "HTTP-Referer": "https://edvana.dev",
+          "X-Title": "Edvana",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.0-flash",
+          model: GEMINI_FLASH,
           messages: [
             {
               role: "system",
@@ -144,7 +147,7 @@ Use markdown formatting. Be concise and data-driven.`,
             },
           ],
           temperature: 0.3,
-          max_tokens: 1000,
+          reasoning: { effort: DEFAULT_REASONING_EFFORT },
         }),
       }
     );

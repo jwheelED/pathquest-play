@@ -115,7 +115,7 @@ export const EdgeFunctionHealthCheck = () => {
 
   const getCheckIcon = (id: string) => {
     switch (id) {
-      case 'lovable_api':
+      case 'openrouter_api':
       case 'openai_api':
       case 'ai_api':
         return <Zap className="h-4 w-4" />;
