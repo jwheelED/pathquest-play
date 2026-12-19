@@ -1,15 +1,17 @@
 import { ArrowRight, Lightbulb, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { FeedbackData } from "./useSessionState";
+import type { FeedbackData, LiveQuestion } from "./useSessionState";
+import { ImageBanner } from "./ImageBanner";
 
 interface FeedbackCardProps {
   feedback: FeedbackData;
+  question?: LiveQuestion | null;
   onDismiss: () => void;
 }
 
-export function FeedbackCard({ feedback, onDismiss }: FeedbackCardProps) {
-  const { wasCorrect, selectedAnswer, correctAnswer, explanation, sameAnswerPct, aiGrade, aiFeedback } = feedback;
-  const isWritten = selectedAnswer.length > 1 && !/^[A-D]([).\-\s]|$)/.test(selectedAnswer);
+export function FeedbackCard({ feedback, question, onDismiss }: FeedbackCardProps) {
+  const { wasCorrect, selectedAnswer, correctAnswer, explanation, sameAnswerPct, aiGrade, aiFeedback, ungraded } = feedback;
+  const isWritten = ungraded || (selectedAnswer.length > 1 && !/^[A-D]([).\-\s]|$)/.test(selectedAnswer));
 
   return (
     <div className="w-full max-w-[720px] mx-auto bg-white rounded-[var(--radius-xl)] shadow-md p-[30px_32px] flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -19,7 +21,9 @@ export function FeedbackCard({ feedback, onDismiss }: FeedbackCardProps) {
           Your response
         </span>
         <h2 className="text-[32px] font-bold tracking-[-0.02em] text-[hsl(var(--ink))]">
-          {wasCorrect ? (
+          {isWritten && typeof aiGrade !== "number" ? (
+            "Answer received"
+          ) : wasCorrect ? (
             "Nice work!"
           ) : (
             <>
@@ -47,7 +51,7 @@ export function FeedbackCard({ feedback, onDismiss }: FeedbackCardProps) {
           {aiFeedback && <p className="text-sm leading-relaxed text-[hsl(var(--text-muted-live))]">{aiFeedback}</p>}
         </div>
       )}
-      {isWritten && typeof aiGrade !== "number" && (
+      {isWritten && !ungraded && typeof aiGrade !== "number" && (
         <p className="text-sm text-[hsl(var(--text-muted-live))]">Grading delayed — your instructor will review your answer.</p>
       )}
 
@@ -57,6 +61,13 @@ export function FeedbackCard({ feedback, onDismiss }: FeedbackCardProps) {
           <AnswerTile letter={selectedAnswer} variant="incorrect" />
           <ArrowRight className="w-5 h-5 text-[hsl(var(--slate-400))]" />
           <AnswerTile letter={correctAnswer} variant="correct" />
+        </div>
+      )}
+
+      {/* Picture of the correct answer */}
+      {question?.image_kind && (
+        <div className="-mx-8 overflow-hidden">
+          <ImageBanner imageUrl={question.image_url} imageStatus={question.image_status} />
         </div>
       )}
 

@@ -15,10 +15,28 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
 
 // Shuffle MCQ options so the correct answer isn't always A
 // Uses index tracking instead of indexOf to handle duplicate option text correctly
+/** Text describing the correct answer, used to draw the post-answer picture. */
+function solutionForImage(q: Record<string, unknown>): string {
+  const options = Array.isArray(q.options) ? (q.options as unknown[]).map(String) : [];
+  const ca = typeof q.correctAnswer === "string" ? q.correctAnswer.trim() : "";
+  let answer = "";
+  if (ca && options.length) {
+    const idx = /^[A-D]$/i.test(ca) ? ca.toUpperCase().charCodeAt(0) - 65 : -1;
+    answer = idx >= 0 && options[idx] ? options[idx] : ca;
+    answer = answer.replace(/^[A-D][).:]\s+/, "");
+  } else if (typeof q.expectedAnswer === "string") {
+    answer = q.expectedAnswer;
+  } else if (ca) {
+    answer = ca;
+  }
+  const explanation = typeof q.explanation === "string" ? q.explanation : "";
+  return [answer, explanation].filter(Boolean).join(" — ").slice(0, 600);
+}
+
 const shuffleMCQOptions = (mcq: { question: string; options: string[]; correctAnswer: string; explanation: string }) => {
   if (!mcq?.options || mcq.options.length !== 4 || !mcq.correctAnswer) return mcq;
 
@@ -593,6 +611,14 @@ serve(async (req) => {
       // Don't override with instructor's default preference
       finalType = 'short_answer';
       console.log(`📝 Respecting explicit short_answer type from preview dialog`);
+    } else if (
+      source === "passive_detection" &&
+      (normalizedSuggestedType === "multiple_choice" || normalizedSuggestedType === "poll")
+    ) {
+      // Sent from On Deck: the instructor saw this format, so send exactly that
+      // even if the choices weren't ready yet (they are generated below).
+      finalType = normalizedSuggestedType;
+      console.log(`📝 Respecting On Deck format: ${finalType}`);
     } else if (instructorPreference === "coding") {
       // When instructor prefers coding, fetch their coding style and use it
       const { data: codingPref } = await supabase
@@ -869,15 +895,15 @@ serve(async (req) => {
           answerKeyProblemId: answerKeyMcq.problemId,
           answerKeyMcqId: answerKeyMcq.mcqId,
         };
-      } else if (options && Array.isArray(options) && options.length === 4 && correct_answer) {
+      } else if (options && Array.isArray(options) && (options.length === 4 || (source === "worksheet" && options.length >= 2 && options.length <= 6)) && correct_answer) {
         // Use pre-generated options from preview dialog (allows instructor editing)
         console.log("📝 Using pre-generated MCQ options from preview dialog");
         // Normalize options to have letter prefixes so student UI grades correctly
-        const MCQ_LETTERS = ["A", "B", "C", "D"];
+        const MCQ_LETTERS = ["A", "B", "C", "D", "E", "F"];
         const normalizedOptions = options.map((opt: string, i: number) => {
           const trimmed = opt.trim();
           // Already has a letter prefix like "A. text" or "A) text"
-          if (/^[A-D][\).\-\s]/i.test(trimmed)) return trimmed;
+          if (/^[A-F][\).\-\s]/i.test(trimmed)) return trimmed;
           return `${MCQ_LETTERS[i]}. ${trimmed}`;
         });
         formattedQuestion = {
@@ -1025,7 +1051,15 @@ serve(async (req) => {
         .insert({
           session_id: liveSession.id,
           instructor_id: user.id,
-          question_content: formattedQuestion,
+          question_content: (() => {
+            // Snapshot the auto-grade setting at send time: with short-answer
+            // auto-grade off, answers are collected ungraded and grouped into themes.
+            const fq = formattedQuestion as Record<string, unknown> & { questions?: Array<{ type?: string }>; type?: string };
+            const qType = fq?.questions?.[0]?.type ?? fq?.type;
+            return qType === "short_answer" && !autoGradePrefs.short_answer
+              ? { ...fq, ungraded: true }
+              : formattedQuestion;
+          })(),
           question_number: liveQuestionNumber,
           image_status: preparedUrl ? "ready" : "pending",
           image_url: preparedUrl,
@@ -1055,6 +1089,7 @@ serve(async (req) => {
           body: JSON.stringify({
             questionId: liveQuestion.id,
             questionText: formattedQuestion.question,
+            solutionText: solutionForImage(formattedQuestion),
             courseTitle,
             imageKind,
             prepKey,
@@ -1426,7 +1461,7 @@ serve(async (req) => {
         userMessage = "AI service is busy. Please wait a moment and try again.";
         errorType = "rate_limit";
       } else if (error.message.includes("quota exceeded") || error.message.includes("402")) {
-        userMessage = "AI service quota exceeded. Please add credits to your Lovable workspace.";
+        userMessage = "AI service quota exceeded. Please add credits to your OpenRouter account.";
         errorType = "quota_exceeded";
       } else if (error.message.includes("timed out")) {
         userMessage = "Request timed out. The AI service took too long to respond.";

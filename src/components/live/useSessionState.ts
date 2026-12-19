@@ -16,6 +16,8 @@ export interface LiveQuestion {
     type: string;
     language?: string;
     expectedAnswer?: string;
+    /** Auto-grade was off when sent: collected ungraded, grouped into themes. */
+    ungraded?: boolean;
   };
   question_number: number;
   sent_at: string;
@@ -33,8 +35,6 @@ export interface SessionState {
   currentQuestion: LiveQuestion | null;
   selectedOption: string | null;
   confidence: number | null;
-  timeLeft: number;
-  totalDuration: number;
   lostMeSentAt: number | null;
   feedbackData: FeedbackData | null;
   roomStats: { inRoom: number; sameAnswerPct: number | null };
@@ -49,6 +49,7 @@ export interface FeedbackData {
   sameAnswerPct: number | null;
   aiGrade?: number | null;
   aiFeedback?: string | null;
+  ungraded?: boolean;
 }
 
 export interface RecapItem {
@@ -59,9 +60,10 @@ export interface RecapItem {
   correctAnswer: string;
   confidence: number | null;
   changedMind: boolean;
+  questionId: string;
+  imageUrl: string | null;
 }
 
-const QUESTION_DURATION = 30;
 const LOST_ME_DEBOUNCE_MS = 60_000;
 
 export function useSessionState(sessionCode: string | undefined) {
@@ -72,23 +74,30 @@ export function useSessionState(sessionCode: string | undefined) {
   const [currentQuestion, setCurrentQuestion] = useState<LiveQuestion | null>(null);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [confidence, setConfidence] = useState<number | null>(null);
-  const [timeLeft, setTimeLeft] = useState(0);
-  const [totalDuration, setTotalDuration] = useState(QUESTION_DURATION);
   const [lostMeSentAt, setLostMeSentAt] = useState<number | null>(null);
   const [feedbackData, setFeedbackData] = useState<FeedbackData | null>(null);
   const [roomStats, setRoomStats] = useState({ inRoom: 0, sameAnswerPct: null as number | null });
   const [recapData, setRecapData] = useState<RecapItem[]>([]);
 
   const answeredIdsRef = useRef<Set<string>>(new Set());
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pendingQuestionsRef = useRef<LiveQuestion[]>([]);
+  const showingQuestionRef = useRef(false);
+  const sessionEndedRef = useRef(false);
+  const initialQuestionNumberRef = useRef(0);
+  const questionOpenedAtRef = useRef(0);
   const channelsRef = useRef<RealtimeChannel[]>([]);
 
   const [notFound, setNotFound] = useState(false);
+  const [needsJoin, setNeedsJoin] = useState(false);
 
   // Resolve session
   useEffect(() => {
     if (!sessionCode) return;
-    const stored = localStorage.getItem("participantId");
+    // Participant ids are scoped per session; the legacy global key is a
+    // fallback for guests who joined via the code form.
+    const stored =
+      localStorage.getItem(`participantId:${sessionCode}`) ||
+      localStorage.getItem("participantId");
     if (stored) setParticipantId(stored);
 
     const init = async () => {
@@ -101,12 +110,39 @@ export function useSessionState(sessionCode: string | undefined) {
           return;
         }
         if (!data.session.is_active) {
+          sessionEndedRef.current = true;
           setPhase("recap");
           return;
         }
         setSessionId(data.session.id);
         setSessionTitle(data.session.title || "");
+
+        // Signed-in student without a participant yet: auto-join so their
+        // answers link to their account history. Guests must join via code.
+        if (!stored) {
+          const { data: authData } = await supabase.auth.getSession();
+          if (authData.session) {
+            const { data: joinData, error: joinError } = await supabase.functions.invoke(
+              "join-live-session",
+              { body: { sessionCode } },
+            );
+            if (!joinError && joinData?.participant?.id) {
+              localStorage.setItem(`participantId:${sessionCode}`, joinData.participant.id);
+              localStorage.setItem("participantId", joinData.participant.id);
+              localStorage.setItem("participantNickname", joinData.participant.nickname);
+              setParticipantId(joinData.participant.id);
+            } else {
+              setNeedsJoin(true);
+              return;
+            }
+          } else {
+            setNeedsJoin(true);
+            return;
+          }
+        }
+
         if (data.questions?.length > 0) {
+          initialQuestionNumberRef.current = Number(data.questions[0].question_number) || 0;
           handleNewQuestion(data.questions[0]);
         }
       } catch {
@@ -118,12 +154,32 @@ export function useSessionState(sessionCode: string | undefined) {
 
   const currentQuestionIdRef = useRef<string | null>(null);
 
+  const showQuestion = useCallback((q: LiveQuestion) => {
+    showingQuestionRef.current = true;
+    currentQuestionIdRef.current = q.id;
+    setCurrentQuestion(q);
+    setSelectedOption(null);
+    setConfidence(null);
+    setFeedbackData(null);
+    setPhase("checkin");
+    questionOpenedAtRef.current = Date.now();
+  }, []);
+
   const handleNewQuestion = useCallback((raw: Record<string, unknown>) => {
     const q = normalizeQuestion(raw);
-    if (!q || answeredIdsRef.current.has(q.id)) return;
+    if (!q) return;
     // Same question again (fallback poll): only refresh its picture — never
-    // reset the participant's choice, confidence or timer.
+    // reset the participant's choice or confidence. This must also run
+    // after answering, since the answer picture is shown on the feedback card.
     if (currentQuestionIdRef.current === q.id) {
+      if (q.image_status === "ready" && q.image_url) {
+        const url = q.image_url;
+        setRecapData((items) =>
+          items.some((i) => i.questionId === q.id && i.imageUrl !== url)
+            ? items.map((i) => (i.questionId === q.id ? { ...i, imageUrl: url } : i))
+            : items,
+        );
+      }
       setCurrentQuestion((prev) => {
         if (!prev || prev.id !== q.id) return prev;
         if (
@@ -135,15 +191,20 @@ export function useSessionState(sessionCode: string | undefined) {
       });
       return;
     }
-    currentQuestionIdRef.current = q.id;
-    setCurrentQuestion(q);
-    setSelectedOption(null);
-    setConfidence(null);
-    setFeedbackData(null);
-    setPhase("checkin");
-    setTotalDuration(QUESTION_DURATION);
-    setTimeLeft(QUESTION_DURATION);
-  }, []);
+    if (answeredIdsRef.current.has(q.id)) return;
+    if (sessionEndedRef.current) return;
+    // Do not replay questions from before this participant opened the room.
+    if (q.question_number < initialQuestionNumberRef.current) return;
+    if (showingQuestionRef.current) {
+      const pending = pendingQuestionsRef.current;
+      const existing = pending.findIndex((item) => item.id === q.id);
+      if (existing >= 0) pending[existing] = q;
+      else pending.push(q);
+      pending.sort((a, b) => a.question_number - b.question_number);
+      return;
+    }
+    showQuestion(q);
+  }, [showQuestion]);
 
   // Realtime: new questions (INSERT) + image updates (UPDATE) + session end
   useEffect(() => {
@@ -161,6 +222,14 @@ export function useSessionState(sessionCode: string | undefined) {
         { event: "UPDATE", schema: "public", table: "live_questions", filter: `session_id=eq.${sessionId}` },
         (payload) => {
           const updated = payload.new as Record<string, unknown>;
+          if (updated.image_status === "ready" && typeof updated.image_url === "string") {
+            const url = updated.image_url;
+            setRecapData((items) =>
+              items.some((i) => i.questionId === updated.id && i.imageUrl !== url)
+                ? items.map((i) => (i.questionId === updated.id ? { ...i, imageUrl: url } : i))
+                : items,
+            );
+          }
           setCurrentQuestion((prev) => {
             if (!prev || prev.id !== updated.id) return prev;
             return {
@@ -181,6 +250,8 @@ export function useSessionState(sessionCode: string | undefined) {
         (payload) => {
           const updated = payload.new as Record<string, unknown>;
           if (updated.is_active === false) {
+            sessionEndedRef.current = true;
+            pendingQuestionsRef.current = [];
             setPhase("recap");
           }
         },
@@ -195,58 +266,50 @@ export function useSessionState(sessionCode: string | undefined) {
     };
   }, [sessionId, handleNewQuestion]);
 
-  // Timer countdown
-  useEffect(() => {
-    if (phase !== "checkin" || timeLeft <= 0) {
-      if (timerRef.current) clearInterval(timerRef.current);
-      return;
-    }
-    timerRef.current = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(timerRef.current!);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [phase, timeLeft]);
-
-  // Auto-submit on timer expiry
-  useEffect(() => {
-    if (phase === "checkin" && timeLeft === 0 && currentQuestion && !answeredIdsRef.current.has(currentQuestion.id)) {
-      submitAnswer();
-    }
-  }, [timeLeft, phase]);
-
-  // Fallback polling. Guests can't always receive picture updates live, so
-  // check more often while the current question's picture is still drawing.
-  const waitingForImage =
-    phase === "checkin" &&
-    !!currentQuestion?.image_kind &&
-    currentQuestion.image_status === "pending";
+  // Guest delivery relies on polling, not authenticated Realtime. Recover
+  // every newer row, in order, even when several arrived between polls.
   useEffect(() => {
     if (!sessionId || !sessionCode) return;
-    const interval = setInterval(async () => {
+    let cancelled = false;
+    let inFlight = false;
+    const poll = async () => {
+      if (inFlight || cancelled || sessionEndedRef.current) return;
+      inFlight = true;
       try {
-        const { data } = await supabase.functions.invoke("resolve-live-session", {
+        const { data, error } = await supabase.functions.invoke("resolve-live-session", {
           body: { sessionCode },
         });
-        if (data?.questions?.length > 0) {
-          handleNewQuestion(data.questions[0] as Record<string, unknown>);
-        }
+        if (cancelled || error) return;
         if (data?.session && !data.session.is_active) {
+          sessionEndedRef.current = true;
+          pendingQuestionsRef.current = [];
           setPhase("recap");
+          return;
+        }
+        if (Array.isArray(data?.questions)) {
+          const questions = data.questions as Record<string, unknown>[];
+          questions.slice().sort((a, b) => Number(a.question_number) - Number(b.question_number))
+            .forEach(handleNewQuestion);
         }
       } catch {
-        // silent
+        // The next poll or foreground event retries transient network errors.
+      } finally {
+        inFlight = false;
       }
-    }, waitingForImage ? 3_000 : 10_000);
-    return () => clearInterval(interval);
-  }, [sessionId, sessionCode, handleNewQuestion, waitingForImage]);
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
+    const interval = setInterval(poll, 3_000);
+    window.addEventListener("online", poll);
+    window.addEventListener("focus", poll);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener("online", poll);
+      window.removeEventListener("focus", poll);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [sessionId, sessionCode, handleNewQuestion]);
 
   const selectOption = useCallback((opt: string) => {
     if (phase !== "checkin") return;
@@ -258,7 +321,7 @@ export function useSessionState(sessionCode: string | undefined) {
   }, []);
 
   const submitAnswer = useCallback(async () => {
-    if (!currentQuestion || !participantId) return;
+    if (!currentQuestion || !participantId || answeredIdsRef.current.has(currentQuestion.id)) return;
     answeredIdsRef.current.add(currentQuestion.id);
 
     const answer = selectedOption || "";
@@ -278,7 +341,7 @@ export function useSessionState(sessionCode: string | undefined) {
           participantId,
           answer,
           confidenceLevel: confidence === null ? null : String(confidence),
-          responseTimeMs: (totalDuration - timeLeft) * 1000,
+          responseTimeMs: Math.max(0, Date.now() - questionOpenedAtRef.current),
         },
       });
       const resp = data?.response as
@@ -300,6 +363,7 @@ export function useSessionState(sessionCode: string | undefined) {
       sameAnswerPct: null,
       aiGrade,
       aiFeedback,
+      ungraded: currentQuestion.question_content.ungraded === true,
     });
 
     setRecapData((prev) => [
@@ -312,17 +376,26 @@ export function useSessionState(sessionCode: string | undefined) {
         correctAnswer: correct || "",
         confidence,
         changedMind: false,
+        questionId: currentQuestion.id,
+        imageUrl: currentQuestion.image_status === "ready" ? currentQuestion.image_url : null,
       },
     ]);
 
-    setPhase("feedback");
-  }, [currentQuestion, participantId, selectedOption, confidence, totalDuration, timeLeft]);
+    if (!sessionEndedRef.current) setPhase("feedback");
+  }, [currentQuestion, participantId, selectedOption, confidence]);
 
   const dismissFeedback = useCallback(() => {
+    if (sessionEndedRef.current) return;
+    const next = pendingQuestionsRef.current.shift();
+    if (next) {
+      showQuestion(next);
+      return;
+    }
+    showingQuestionRef.current = false;
     setPhase("listening");
     setCurrentQuestion(null);
     setFeedbackData(null);
-  }, []);
+  }, [showQuestion]);
 
   const sendLostMe = useCallback(async () => {
     if (!sessionId || !participantId) return;
@@ -343,14 +416,13 @@ export function useSessionState(sessionCode: string | undefined) {
   return {
     phase,
     notFound,
+    needsJoin,
     sessionId,
     sessionTitle,
     participantId,
     currentQuestion,
     selectedOption,
     confidence,
-    timeLeft,
-    totalDuration,
     lostMeSentAt,
     feedbackData,
     roomStats,

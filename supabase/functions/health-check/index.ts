@@ -21,13 +21,13 @@ serve(async (req) => {
     details?: string;
   }> = [];
 
-  // Check 1: LOVABLE_API_KEY configured
-  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  // Check 1: OPENROUTER_API_KEY configured
+  const aiKey = Deno.env.get("OPENROUTER_API_KEY");
   checks.push({
-    id: "lovable_api",
+    id: "openrouter_api",
     name: "AI API Key",
-    status: lovableKey ? "pass" : "fail",
-    message: lovableKey ? "LOVABLE_API_KEY is configured" : "LOVABLE_API_KEY is missing",
+    status: aiKey ? "pass" : "fail",
+    message: aiKey ? "OPENROUTER_API_KEY is configured" : "OPENROUTER_API_KEY is missing",
   });
 
   // Check 2: Supabase connection

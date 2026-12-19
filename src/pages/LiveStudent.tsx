@@ -14,24 +14,15 @@ const LiveStudent = () => {
   const { sessionCode } = useParams();
   const navigate = useNavigate();
 
-  // Validate participant before anything else
-  useEffect(() => {
-    const stored = localStorage.getItem("participantId");
-    if (!stored) {
-      toast.error("Please join the session first");
-      navigate("/join");
-    }
-  }, [navigate]);
-
   const {
     phase,
     notFound,
+    needsJoin,
     sessionId,
     sessionTitle,
     currentQuestion,
     selectedOption,
     confidence,
-    timeLeft,
     feedbackData,
     roomStats,
     recapData,
@@ -49,6 +40,14 @@ const LiveStudent = () => {
       navigate("/join");
     }
   }, [notFound, navigate]);
+
+  // Guests without a participant (and failed auto-joins) go to the code form
+  useEffect(() => {
+    if (needsJoin) {
+      toast.error("Please join the session first");
+      navigate("/join");
+    }
+  }, [needsJoin, navigate]);
 
   const isEnded = phase === "recap";
 
@@ -74,7 +73,6 @@ const LiveStudent = () => {
               question={currentQuestion}
               selectedOption={selectedOption}
               confidence={confidence}
-              timeLeft={timeLeft}
               onSelectOption={selectOption}
               onSelectConfidence={selectConfidence}
               onSubmit={submitAnswer}
@@ -84,7 +82,6 @@ const LiveStudent = () => {
               question={currentQuestion}
               selectedOption={selectedOption}
               confidence={confidence}
-              timeLeft={timeLeft}
               onSelectOption={selectOption}
               onSelectConfidence={selectConfidence}
               onSubmit={submitAnswer}
@@ -93,7 +90,7 @@ const LiveStudent = () => {
         )}
 
         {phase === "feedback" && feedbackData && (
-          <FeedbackCard feedback={feedbackData} onDismiss={dismissFeedback} />
+          <FeedbackCard feedback={feedbackData} question={currentQuestion} onDismiss={dismissFeedback} />
         )}
 
         {phase === "recap" && (

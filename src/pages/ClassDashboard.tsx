@@ -6,10 +6,10 @@ import { ArrowLeft, BookOpen, Video, FileText, Trophy } from "lucide-react";
 import { MobileHeader } from "@/components/mobile/MobileHeader";
 import { BottomNav } from "@/components/mobile/BottomNav";
 import { AssignedContent } from "@/components/student/AssignedContent";
-import { PreRecordedLectureList } from "@/components/student/PreRecordedLectureList";
 import { StudentLectureQuestions } from "@/components/student/StudentLectureQuestions";
 import { PastTranscriptsList } from "@/components/student/PastTranscriptsList";
 import { ActiveLiveTranscriptSection } from "@/components/student/ActiveLiveTranscriptSection";
+import { LiveSessionHistory } from "@/components/student/LiveSessionHistory";
 import { cn } from "@/lib/utils";
 
 
@@ -38,7 +38,6 @@ type TabValue = "assigned" | "lectures" | "results";
 
 const navItems: { value: TabValue; label: string; icon: React.ElementType }[] = [
   { value: "assigned", label: "Assigned Content", icon: FileText },
-  { value: "lectures", label: "Pre-Recorded Lectures", icon: Video },
   { value: "results", label: "Results", icon: Trophy },
 ];
 
@@ -361,12 +360,6 @@ export default function ClassDashboard() {
                 />
               </div>
             )}
-            
-            {activeTab === "lectures" && (
-              <div className="space-y-6 animate-fade-in">
-                <PreRecordedLectureList instructorId={instructorId} />
-              </div>
-            )}
 
             {activeTab === "assigned" && (
               <div className="space-y-6 animate-fade-in mt-6">
@@ -376,6 +369,7 @@ export default function ClassDashboard() {
             
             {activeTab === "results" && (
               <div className="space-y-6 animate-fade-in">
+                <LiveSessionHistory />
                 <StudentLectureQuestions instructorId={instructorId} />
               </div>
             )}

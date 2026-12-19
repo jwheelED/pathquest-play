@@ -59,7 +59,7 @@ async function scanWithGroq(messages: Msg[]): Promise<{ parsed: unknown } | { fa
   }
 }
 
-/** Fallback: fastest Gemini on the Lovable AI Gateway, no thinking. */
+/** Fallback: fastest Gemini on OpenRouter, no thinking. */
 async function scanWithGemini(messages: Msg[]): Promise<{ parsed: unknown } | { failed: string; status: number }> {
   const res = await callClaude({
     model: GEMINI_FLASH_LITE,

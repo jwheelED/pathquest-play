@@ -196,8 +196,8 @@ serve(async (req) => {
     }
 
     // Use AI to confirm best semantic match among top candidates.
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY not configured');
+    const OPENROUTER_API_KEY = Deno.env.get('OPENROUTER_API_KEY');
+    if (!OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY not configured');
 
     const candidatesBlock = top
       .map((c, i) => `[${i}] id=${c.id} | "${c.bankQuestion.slice(0, 240)}"`)

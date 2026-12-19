@@ -1160,6 +1160,7 @@ export type Database = {
           file_type: string
           id: string
           instructor_id: string
+          is_worksheet: boolean | null
           org_id: string | null
           parsed_text: string | null
           pdf_conversion_status: string | null
@@ -1177,6 +1178,7 @@ export type Database = {
           file_type: string
           id?: string
           instructor_id: string
+          is_worksheet?: boolean | null
           org_id?: string | null
           parsed_text?: string | null
           pdf_conversion_status?: string | null
@@ -1194,6 +1196,7 @@ export type Database = {
           file_type?: string
           id?: string
           instructor_id?: string
+          is_worksheet?: boolean | null
           org_id?: string | null
           parsed_text?: string | null
           pdf_conversion_status?: string | null
@@ -1682,6 +1685,7 @@ export type Database = {
           last_seen_at: string
           nickname: string
           session_id: string
+          user_id: string | null
         }
         Insert: {
           id?: string
@@ -1689,6 +1693,7 @@ export type Database = {
           last_seen_at?: string
           nickname: string
           session_id: string
+          user_id?: string | null
         }
         Update: {
           id?: string
@@ -1696,10 +1701,56 @@ export type Database = {
           last_seen_at?: string
           nickname?: string
           session_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "live_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_question_themes: {
+        Row: {
+          created_at: string
+          id: string
+          question_id: string
+          response_count: number
+          session_id: string
+          themes: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          question_id: string
+          response_count?: number
+          session_id: string
+          themes?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          question_id?: string
+          response_count?: number
+          session_id?: string
+          themes?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_question_themes_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: true
+            referencedRelation: "live_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_question_themes_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "live_sessions"
@@ -1759,7 +1810,7 @@ export type Database = {
           confidence_level: string | null
           confidence_multiplier: number | null
           id: string
-          is_correct: boolean
+          is_correct: boolean | null
           participant_id: string
           points_earned: number | null
           question_id: string
@@ -1773,7 +1824,7 @@ export type Database = {
           confidence_level?: string | null
           confidence_multiplier?: number | null
           id?: string
-          is_correct: boolean
+          is_correct?: boolean | null
           participant_id: string
           points_earned?: number | null
           question_id: string
@@ -1787,7 +1838,7 @@ export type Database = {
           confidence_level?: string | null
           confidence_multiplier?: number | null
           id?: string
-          is_correct?: boolean
+          is_correct?: boolean | null
           participant_id?: string
           points_earned?: number | null
           question_id?: string
@@ -4840,6 +4891,68 @@ export type Database = {
           },
         ]
       }
+      worksheet_items: {
+        Row: {
+          ai_filled: boolean
+          correct_answer: string | null
+          course_id: string | null
+          created_at: string
+          edited: boolean
+          explanation: string | null
+          id: string
+          instructor_id: string
+          material_id: string
+          number: number
+          options: Json | null
+          part: string
+          prompt: string
+          question_type: string
+          updated_at: string
+        }
+        Insert: {
+          ai_filled?: boolean
+          correct_answer?: string | null
+          course_id?: string | null
+          created_at?: string
+          edited?: boolean
+          explanation?: string | null
+          id?: string
+          instructor_id: string
+          material_id: string
+          number: number
+          options?: Json | null
+          part?: string
+          prompt: string
+          question_type?: string
+          updated_at?: string
+        }
+        Update: {
+          ai_filled?: boolean
+          correct_answer?: string | null
+          course_id?: string | null
+          created_at?: string
+          edited?: boolean
+          explanation?: string | null
+          id?: string
+          instructor_id?: string
+          material_id?: string
+          number?: number
+          options?: Json | null
+          part?: string
+          prompt?: string
+          question_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worksheet_items_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "lecture_materials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       stem_problems_student_view: {
@@ -4951,6 +5064,10 @@ export type Database = {
         Args: { _admin_code: string }
         Returns: string
       }
+      current_user_joined_live_session: {
+        Args: { _session_id: string }
+        Returns: boolean
+      }
       ensure_default_admin_scope: { Args: never; Returns: undefined }
       generate_admin_code: { Args: never; Returns: string }
       generate_course_code: { Args: never; Returns: string }
@@ -5059,6 +5176,10 @@ export type Database = {
       }
       is_group_member: {
         Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_live_participant_of_session: {
+        Args: { _participant_id: string; _session_id: string }
         Returns: boolean
       }
       is_org_owner: { Args: never; Returns: boolean }

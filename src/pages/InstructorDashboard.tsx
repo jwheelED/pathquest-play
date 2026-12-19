@@ -27,15 +27,14 @@ import { LectureMaterialsUpload } from "@/components/instructor/LectureMaterials
 import { LiveSessionControls } from "@/components/instructor/LiveSessionControls";
 import { LiveSessionResults } from "@/components/instructor/LiveSessionResults";
 import { PastLiveSessions } from "@/components/instructor/PastLiveSessions";
-import { PreRecordedLectureUpload } from "@/components/instructor/PreRecordedLectureUpload";
 import { LectureVideoManager } from "@/components/instructor/LectureVideoManager";
-import { PreRecordedLectureGrades } from "@/components/instructor/PreRecordedLectureGrades";
 import { StudentLectureQuestions } from "@/components/instructor/StudentLectureQuestions";
 import { QuestionBankTab } from "@/components/instructor/QuestionBankTab";
 import { SettingsPanel } from "@/components/instructor/SettingsPanel";
 import { cn } from "@/lib/utils";
 import { onInstructorPrefsUpdated } from "@/lib/instructorPrefsEvents";
 import { useCourseContext } from "@/hooks/useCourseContext";
+import { defaultSessionTitle } from "@/lib/sessionTitle";
 import { useLiveTranscriptBroadcast } from "@/hooks/useLiveTranscriptBroadcast";
 import { SavedSummariesTab } from "@/components/instructor/SavedSummariesTab";
 import { LiveSessionStrip } from "@/components/instructor/LiveSessionStrip";
@@ -54,7 +53,6 @@ type TabValue = "overview" | "live" | "recorded" | "students" | "materials" | "q
 const navItems: { value: TabValue; label: string; icon: React.ElementType }[] = [
   { value: "overview", label: "Overview", icon: LayoutDashboard },
   { value: "live", label: "Live Copilot", icon: Radio },
-  { value: "recorded", label: "Pre-Recorded", icon: Video },
   { value: "question-bank", label: "Question Bank", icon: Library },
   { value: "summaries", label: "Summaries", icon: Award },
   { value: "students", label: "Students", icon: Users },
@@ -133,25 +131,34 @@ export default function InstructorDashboard() {
   // recording (even without explicitly opening a live class). This lets
   // enrolled students see the live transcript from their class dashboard the
   // moment "Start Recording" is pressed.
-  const autoCreatedSessionRef = useRef<string | null>(null);
+  // Only auto-open once per recording, so "End Session" mid-recording sticks.
+  const autoOpenedThisRecordingRef = useRef(false);
+  useEffect(() => {
+    if (!isListening) autoOpenedThisRecordingRef.current = false;
+  }, [isListening]);
   useEffect(() => {
     let cancelled = false;
     const ensureSession = async () => {
-      if (!isListening || liveSessionId || !currentUser?.id) return;
+      if (!isListening || liveSessionId || activeSession?.id || !currentUser?.id) return;
+      if (autoOpenedThisRecordingRef.current) return;
+      autoOpenedThisRecordingRef.current = true;
       try {
         // Route through the canonical edge function (same as LiveSessionControls
         // / CommandStripHero) so the recording session gets a real session_code
         // and server-side validation instead of a bare client insert.
         const { data, error } = await supabase.functions.invoke("create-live-session", {
-          body: { title: "Recording session", courseId: selectedCourseId ?? undefined },
+          body: { title: defaultSessionTitle(selectedCourse?.title), courseId: selectedCourseId ?? undefined },
         });
         if (cancelled) return;
         if (error || !data?.session?.id) {
           console.warn("Failed to auto-create live session for recording", error);
           return;
         }
-        autoCreatedSessionRef.current = data.session.id;
+        // Becomes the real class session: join code + QR show immediately,
+        // and stopping the mic only pauses — "End Session" closes it.
+        setActiveSession(data.session);
         setLiveSessionId(data.session.id);
+        toast.success(`Session started! Students join with code ${data.session.session_code}`);
       } catch (err) {
         console.warn("Auto live_session creation threw", err);
       }
@@ -160,24 +167,7 @@ export default function InstructorDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [isListening, liveSessionId, currentUser?.id, selectedCourseId]);
-
-  // When recording stops, close out any session we auto-created so the
-  // "Live now" indicator disappears from the student dashboard.
-  useEffect(() => {
-    if (isListening) return;
-    const id = autoCreatedSessionRef.current;
-    if (!id) return;
-    autoCreatedSessionRef.current = null;
-    supabase
-      .from("live_sessions")
-      .update({ is_active: false })
-      .eq("id", id)
-      .then(({ error }) => {
-        if (error) console.warn("Failed to close auto live session", error);
-      });
-    setLiveSessionId((curr) => (curr === id ? null : curr));
-  }, [isListening]);
+  }, [isListening, liveSessionId, activeSession?.id, currentUser?.id, selectedCourseId, selectedCourse?.title]);
 
 
   useEffect(() => {
@@ -517,29 +507,6 @@ export default function InstructorDashboard() {
             <section>
               <PastLiveSessions />
             </section>
-          </div>
-        );
-
-      case "recorded":
-        return (
-          <div className="space-y-6">
-            <div className="min-w-0">
-              <PreRecordedLectureUpload />
-            </div>
-            
-            <div className="min-w-0">
-              <LectureVideoManager />
-            </div>
-            
-            <div className="min-w-0">
-              <PreRecordedLectureGrades />
-            </div>
-
-            {currentUser && (
-              <div className="min-w-0">
-                <StudentLectureQuestions instructorId={currentUser.id} />
-              </div>
-            )}
           </div>
         );
 
