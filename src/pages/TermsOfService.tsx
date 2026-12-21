@@ -39,7 +39,7 @@ const TermsOfService = () => {
           </div>
           <div>
             <h1 className="text-3xl font-bold text-foreground">Terms of Service</h1>
-            <p className="text-muted-foreground">Last updated: January 6, 2025</p>
+            <p className="text-muted-foreground">Last updated: December 21, 2026</p>
           </div>
         </div>
 
@@ -205,7 +205,7 @@ const TermsOfService = () => {
                 <h4 className="font-medium text-foreground mb-2">Paid Subscriptions</h4>
                 <p>
                   Paid plans provide additional features and capacity. Subscription fees are billed in advance and are
-                  non-refundable except as required by law or as specified in our refund policy.
+                  non-refundable except as required by law.
                 </p>
               </div>
               <div>
@@ -268,7 +268,7 @@ const TermsOfService = () => {
             <AccordionContent className="text-muted-foreground space-y-4 pb-4">
               <div>
                 <h4 className="font-medium text-foreground mb-2">Termination by You</h4>
-                <p>You may delete your account at any time through your account settings or by contacting us.</p>
+                <p>You may delete your account at any time by contacting us.</p>
               </div>
               <div>
                 <h4 className="font-medium text-foreground mb-2">Termination by Us</h4>
@@ -325,8 +325,9 @@ const TermsOfService = () => {
             <AccordionContent className="text-muted-foreground space-y-4 pb-4">
               <p>If you have questions about these Terms, please contact us at:</p>
               <div className="bg-muted/50 rounded-lg p-4 mt-2">
-                <p className="font-medium text-foreground">Edvana Legal Team</p>
-                <p>Email: Nigel@Edvana.dev</p>
+                <p className="font-medium text-foreground">Edvana</p>
+                <p>Email: nigel@edvana.dev or johnathan@edvana.dev</p>
+                <p>Phone: (516) 736-2517</p>
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -336,7 +337,7 @@ const TermsOfService = () => {
       {/* Footer */}
       <footer className="py-6 px-4 border-t border-border mt-12">
         <div className="container mx-auto flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-muted-foreground">
-          <span>&copy; 2025 Edvana</span>
+          <span>&copy; 2026 Edvana</span>
           <span className="hidden sm:inline">•</span>
           <button onClick={() => navigate("/privacy")} className="hover:text-foreground transition-colors">
             Privacy Policy
