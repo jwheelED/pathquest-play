@@ -10,8 +10,10 @@ interface TeamMember {
   role: string;
 }
 
-// Add team members here; the section stays hidden while this is empty.
-const TEAM: TeamMember[] = [];
+const TEAM: TeamMember[] = [
+  { name: "Nigel Oommen", role: "Co-founder" },
+  { name: "Johnathan Wheeler", role: "Co-founder" },
+];
 
 const STEPS = [
   {
