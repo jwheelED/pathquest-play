@@ -14,10 +14,10 @@ const PrivacyPolicy = () => {
     <div className="min-h-screen bg-background">
       <Helmet>
         <title>Privacy Policy — Edvana</title>
-        <meta name="description" content="How Edvana collects, uses, shares, and protects student, instructor, and institutional data. FERPA and COPPA compliance details included." />
+        <meta name="description" content="How Edvana collects, uses, shares, and protects student, instructor, and institutional data. FERPA and COPPA details included." />
         <link rel="canonical" href="https://edvana.dev/privacy" />
         <meta property="og:title" content="Privacy Policy — Edvana" />
-        <meta property="og:description" content="How Edvana collects, uses, and protects user data, including FERPA and COPPA compliance." />
+        <meta property="og:description" content="How Edvana collects, uses, and protects user data, including FERPA and COPPA." />
         <meta property="og:url" content="https://edvana.dev/privacy" />
       </Helmet>
       {/* Header */}
@@ -40,7 +40,7 @@ const PrivacyPolicy = () => {
           </div>
           <div>
             <h1 className="text-3xl font-bold text-foreground">Privacy Policy</h1>
-            <p className="text-muted-foreground">Last updated: January 6, 2025</p>
+            <p className="text-muted-foreground">Last updated: December 21, 2026</p>
           </div>
         </div>
 
@@ -85,7 +85,9 @@ const PrivacyPolicy = () => {
                 <h4 className="font-medium text-foreground mb-2">Usage Data</h4>
                 <p>
                   We automatically collect information about how you interact with our platform, including pages
-                  visited, features used, session duration, and device information.
+                  visited, features used, session duration, and device information. We also record a sample of
+                  sessions (session replay) to find bugs and improve usability; text typed into form fields is masked
+                  in these recordings.
                 </p>
               </div>
               <div>
@@ -135,9 +137,11 @@ const PrivacyPolicy = () => {
               <div>
                 <h4 className="font-medium text-foreground mb-2">Service Providers</h4>
                 <p>
-                  We work with trusted third-party service providers for AI processing (including transcription and
-                  question generation), cloud hosting, and analytics. These providers are contractually obligated to
-                  protect your data.
+                  We work with third-party service providers to run Edvana, and they process data only to provide
+                  their service to us: Supabase and Vercel (hosting and database); Deepgram, OpenAI, ElevenLabs and
+                  Groq (transcription and audio); Moonshot AI, OpenRouter and Google Gemini (question generation and
+                  AI features); Cloudinary, CloudConvert and Supadata (media and document processing); PostHog and
+                  Sentry (analytics, session replay and error monitoring); and Stripe (payments).
                 </p>
               </div>
               <div>
@@ -160,9 +164,8 @@ const PrivacyPolicy = () => {
               <p>We implement industry-standard security measures to protect your data:</p>
               <ul className="list-disc pl-6 space-y-2">
                 <li>All data is transmitted using TLS/SSL encryption</li>
-                <li>Data is stored on secure, SOC 2 compliant cloud infrastructure</li>
+                <li>Data is hosted with providers (Supabase and Vercel) that hold SOC 2 certifications</li>
                 <li>We implement row-level security policies to ensure users can only access authorized data</li>
-                <li>Regular security audits and vulnerability assessments</li>
                 <li>Access controls and authentication requirements for all accounts</li>
               </ul>
               <p className="mt-4">
@@ -194,7 +197,7 @@ const PrivacyPolicy = () => {
                 </li>
               </ul>
               <p className="mt-4">
-                To exercise these rights, please contact us at privacy@edvana.io. We will respond to your request within
+                To exercise these rights, please contact us at johnathan@edvana.dev or nigel@edvana.dev. We will respond to your request within
                 30 days.
               </p>
             </AccordionContent>
@@ -206,8 +209,9 @@ const PrivacyPolicy = () => {
               <div>
                 <h4 className="font-medium text-foreground mb-2">FERPA</h4>
                 <p>
-                  For users at U.S. educational institutions, we comply with the Family Educational Rights and Privacy
-                  Act (FERPA). Educational records are protected and only shared as permitted under FERPA.
+                  Edvana is designed to support institutions' obligations under the Family Educational Rights and
+                  Privacy Act (FERPA). We use student education records only to provide the Service to the institution
+                  and do not share them except as described in this policy or as FERPA permits.
                 </p>
               </div>
               <div>
@@ -222,7 +226,8 @@ const PrivacyPolicy = () => {
                 <h4 className="font-medium text-foreground mb-2">International Users</h4>
                 <p>
                   If you are accessing Edvana from outside the United States, please be aware that your data may be
-                  transferred to and processed in the United States. By using our service, you consent to this transfer.
+                  transferred to and processed in the United States and other countries where our service providers
+                  operate. By using our service, you consent to this transfer.
                 </p>
               </div>
             </AccordionContent>
@@ -250,7 +255,8 @@ const PrivacyPolicy = () => {
               <ul className="list-disc pl-6 space-y-2">
                 <li>Keep you signed in to your account</li>
                 <li>Remember your preferences</li>
-                <li>Understand how you use our platform</li>
+                <li>Understand how you use our platform (PostHog analytics and session replay)</li>
+                <li>Detect and fix errors (Sentry)</li>
                 <li>Improve our services</li>
               </ul>
               <p className="mt-4">
@@ -278,8 +284,8 @@ const PrivacyPolicy = () => {
                 If you have questions or concerns about this Privacy Policy or our data practices, please contact us at:
               </p>
               <div className="bg-muted/50 rounded-lg p-4 mt-2">
-                <p className="font-medium text-foreground">Edvana Privacy Team</p>
-                <p>Email: johnathan@edvana.dev</p>
+                <p className="font-medium text-foreground">Edvana</p>
+                <p>Email: johnathan@edvana.dev or nigel@edvana.dev</p>
                 <p>Phone: (516) 736-2517</p>
               </div>
             </AccordionContent>
@@ -290,7 +296,7 @@ const PrivacyPolicy = () => {
       {/* Footer */}
       <footer className="py-6 px-4 border-t border-border mt-12">
         <div className="container mx-auto flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-muted-foreground">
-          <span>&copy; 2025 Edvana</span>
+          <span>&copy; 2026 Edvana</span>
           <span className="hidden sm:inline">•</span>
           <button onClick={() => navigate("/terms")} className="hover:text-foreground transition-colors">
             Terms of Service

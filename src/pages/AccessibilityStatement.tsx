@@ -58,7 +58,7 @@ const AccessibilityStatement = () => {
               Accessibility Statement
             </h1>
             <p className="text-muted-foreground">
-              Edvana is built to be usable by everyone. Last updated: May 21, 2026.
+              Edvana is built to be usable by everyone. Last updated: December 21, 2026.
             </p>
           </div>
         </div>
@@ -92,7 +92,7 @@ const AccessibilityStatement = () => {
             {
               icon: Eye,
               title: "Screen reader compatible",
-              desc: "Built on Radix UI primitives with semantic landmarks, ARIA labels, and live regions. Tested with NVDA, JAWS, and VoiceOver.",
+              desc: "Built on Radix UI primitives with semantic landmarks, ARIA labels, and live regions. Tested with NVDA, JAWS, VoiceOver, and TalkBack.",
             },
             {
               icon: Contrast,
@@ -139,7 +139,6 @@ const AccessibilityStatement = () => {
               <p><kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">Tab</kbd> / <kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">Shift+Tab</kbd> — Move forward / backward through controls.</p>
               <p><kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">Enter</kbd> / <kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">Space</kbd> — Activate the focused button or option.</p>
               <p><kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">Esc</kbd> — Close any open dialog, popover, or menu.</p>
-              <p><kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">1</kbd>–<kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">4</kbd> — Select MCQ choices A–D during a live session.</p>
               <p><kbd className="px-2 py-0.5 rounded border bg-muted text-foreground text-xs">Arrow keys</kbd> — Navigate confidence-bet sliders and option groups.</p>
             </AccordionContent>
           </AccordionItem>
@@ -173,7 +172,7 @@ const AccessibilityStatement = () => {
             </AccordionTrigger>
             <AccordionContent className="text-muted-foreground space-y-2 pb-4">
               <p>
-                Edvana is tested with NVDA on Windows, VoiceOver on macOS/iOS,
+                Edvana is tested with NVDA and JAWS on Windows, VoiceOver on macOS/iOS,
                 and TalkBack on Android. We use Radix UI primitives, which
                 provide robust ARIA semantics out of the box.
               </p>
@@ -236,7 +235,7 @@ const AccessibilityStatement = () => {
               <div className="bg-muted/50 rounded-lg p-4 flex items-start gap-3">
                 <MessageCircle className="w-5 h-5 text-primary mt-0.5" aria-hidden="true" />
                 <div className="text-foreground">
-                  <p><strong>Email:</strong> johnathan@edvana.dev</p>
+                  <p><strong>Email:</strong> johnathan@edvana.dev or nigel@edvana.dev</p>
                   <p><strong>Phone:</strong> (516) 736-2517</p>
                 </div>
               </div>

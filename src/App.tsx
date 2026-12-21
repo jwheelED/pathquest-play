@@ -15,6 +15,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import BoothFlyer from "./pages/BoothFlyer";
 import AccessibilityStatement from "./pages/AccessibilityStatement";
+import About from "./pages/About";
 
 import ClassDashboard from "./pages/ClassDashboard";
 import Auth from "./pages/Auth";
@@ -188,6 +189,7 @@ function App() {
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/accessibility" element={<AccessibilityStatement />} />
+          <Route path="/about" element={<About />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
